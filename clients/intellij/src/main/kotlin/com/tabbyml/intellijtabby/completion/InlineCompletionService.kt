@@ -227,7 +227,10 @@ class InlineCompletionService(private val project: Project) : Disposable {
   }
 
   private fun buildInlineCompletionParams(requestContext: InlineCompletionContext.Request): InlineCompletionParams {
-    val documentUri = requestContext.editor.virtualFile.url
+    var documentUri = requestContext.editor.virtualFile?.url
+    if (documentUri == null) {
+      documentUri = "file:///unknown"
+    }
     val position = positionInDocument(requestContext.document, requestContext.offset)
     return InlineCompletionParams(
       context = InlineCompletionParams.InlineCompletionContext(
