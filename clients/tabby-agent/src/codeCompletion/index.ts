@@ -581,7 +581,7 @@ export class CompletionProvider extends EventEmitter implements Feature {
         try {
           const latencyStats: CompletionStatisticsEntry = {};
           latencyStatsList.push(latencyStats);
-          const response = await this.tabbyApiClient.fetchCompletion(
+          let response = await this.tabbyApiClient.fetchCompletion(
             {
               language: context.document.languageId,
               segments: buildRequest({
@@ -594,6 +594,32 @@ export class CompletionProvider extends EventEmitter implements Feature {
             signal,
             latencyStats,
           );
+
+          let hasEmpty = true;
+          while (hasEmpty) {
+            for (let choice of response.choices) {
+              if ((choice.text.trim().length === 0 || choice.text.replace("\n", "").trim().length == 0)) {
+                response = await this.tabbyApiClient.fetchCompletion(
+                  {
+                    language: context.document.languageId,
+                    segments: buildRequest({
+                      context: context,
+                      extraContexts: solution.extraContext,
+                      config: config.completion.prompt,
+                    }),
+                    temperature: config.completion.solution.temperature,
+                  },
+                  signal,
+                  latencyStats
+                );
+                hasEmpty = true;
+                break;
+              } else {
+                hasEmpty = false;
+              }
+            }
+          }
+
           this.updateIsRateLimitExceeded(false);
 
           const completionResultItem = createCompletionResultItemFromResponse(response);
@@ -645,7 +671,7 @@ export class CompletionProvider extends EventEmitter implements Feature {
             tries++;
             const latencyStats: CompletionStatisticsEntry = {};
             latencyStatsList.push(latencyStats);
-            const response = await this.tabbyApiClient.fetchCompletion(
+            let response = await this.tabbyApiClient.fetchCompletion(
               {
                 language: context.document.languageId,
                 segments: buildRequest({
@@ -658,6 +684,32 @@ export class CompletionProvider extends EventEmitter implements Feature {
               signal,
               latencyStats,
             );
+
+            let hasEmpty = true;
+            while (hasEmpty) {
+              for (let choice of response.choices) {
+                if ((choice.text.trim().length === 0 || choice.text.replace("\n", "").trim().length == 0)) {
+                  response = await this.tabbyApiClient.fetchCompletion(
+                    {
+                      language: context.document.languageId,
+                      segments: buildRequest({
+                        context: context,
+                        extraContexts: solution.extraContext,
+                        config: config.completion.prompt,
+                      }),
+                      temperature: config.completion.solution.temperature,
+                    },
+                    signal,
+                    latencyStats
+                  );
+                  hasEmpty = true;
+                  break;
+                } else {
+                  hasEmpty = false;
+                }
+              }
+            }
+
             this.updateIsRateLimitExceeded(false);
 
             const completionResultItem = createCompletionResultItemFromResponse(response);
